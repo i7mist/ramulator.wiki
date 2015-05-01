@@ -9,7 +9,9 @@ Ramulator Wiki
 ### Processor
 
 ### Memory
-
+## Controller
+## Speedy Controller
+## DRAM
 
 ### Standard Specification
 
