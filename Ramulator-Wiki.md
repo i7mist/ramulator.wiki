@@ -1,19 +1,91 @@
 # Quick start with example simulator
 
-There exists two example simulator instantiation for DRAM trace and CPU trace. (src/Main.cpp)
-For the guidance to these two examples, please refer to [CMU-SAFARI/ramulator](https://github.com/CMU-SAFARI/ramulator)
+There exists two example simulator for DRAM trace and CPU trace. (src/Main.cpp) You can compile and run it directly or configure it by slightly modifying these two examples.
+For the guidance to running these two examples without modification to the source code, please refer to [CMU-SAFARI/ramulator](https://github.com/CMU-SAFARI/ramulator)
 
-# Initialize a simulation in C++
+# Configure the simulator
 
-# Simulator hierarchy
+Ramulator supports many attributes that can be configured, including DRAM standards, scheduling mechanisms etc. This section is going to introduce how to configure ramulator by slightly modifying src/Main.cpp.
+
+## Standalone simulation
+
+### DRAM standards
+To specify DRAM standards, please specialize channels and controllers with correct DRAM standard name. e.g. If you want to simulate DDR4, replace all '<DDR3>' with '<DDR4>'
+
+### Other DRAM specifications
+
+* Channel/Rank number
+
+This can be configured without modifying the source code. It is implemented by instantiating specified number of channels and insert specified number of ranks.
+
+* DRAM organization/speed
+Specify the organization/speed parameters when initializing the DRAM spec. Candidates are listed in the next subsection.
+```c++
+DDR4* ddr4 = new DDR4(DDR4::Org::DDR4_2Gb_x8, DDR4::Speed::DDR4_1600K);
+```
+
+### Controller specifications
+
+Scheduling mechanism and row policy can be easily configured by changing the default type of class Scheduler and RowTable. (in src/Scheduler.h)
+
+Further explanations can be found in next section about simulator organizaion.
+
+## Integrated with gem5
+
+There is a config file for configuring ramulator integrated with gem5. Users can specify the DRAM standard, number of channels and ranks (also subarrays for SALP), speed parameters, and DRAM orgnization.
+
+The candidates for DRAM standards are listed in src/Gem5Wrapper.cpp
+```c++
+static map<string, function<MemoryBase *(map<string, string>&, int)> > name_to_func = {
+    {"DDR3", &MemoryFactory<DDR3>::create}, {"DDR4", &MemoryFactory<DDR4>::create},
+    {"LPDDR3", &MemoryFactory<LPDDR3>::create}, {"LPDDR4", &MemoryFactory<LPDDR4>::create},
+    {"GDDR5", &MemoryFactory<GDDR5>::create}, 
+    {"WideIO", &MemoryFactory<WideIO>::create}, {"WideIO2", &MemoryFactory<WideIO2>::create},
+    {"HBM", &MemoryFactory<HBM>::create},
+    {"SALP-1", &MemoryFactory<SALP>::create}, {"SALP-2", &MemoryFactory<SALP>::create}, {"SALP-MASA", &MemoryFactory<SALP>::create},
+};
+```
+
+## Candidate parameters for DRAM standards and speed
+
+The candidates for speed parameters and organization are listed in src/T.cpp (T stands for DRAM standard name), taking src/DDR3.cpp as an example:
+
+* Organization:
+
+```c++
+map<string, enum DDR3::Org> DDR3::org_map = {
+    {"DDR3_512Mb_x4", DDR3::Org::DDR3_512Mb_x4}, {"DDR3_512Mb_x8", DDR3::Org::DDR3_512Mb_x8}, {"DDR3_512Mb_x16", DDR3::Org::DDR3_512Mb_x16},
+    {"DDR3_1Gb_x4", DDR3::Org::DDR3_1Gb_x4}, {"DDR3_1Gb_x8", DDR3::Org::DDR3_1Gb_x8}, {"DDR3_1Gb_x16", DDR3::Org::DDR3_1Gb_x16},
+    {"DDR3_2Gb_x4", DDR3::Org::DDR3_2Gb_x4}, {"DDR3_2Gb_x8", DDR3::Org::DDR3_2Gb_x8}, {"DDR3_2Gb_x16", DDR3::Org::DDR3_2Gb_x16},
+    {"DDR3_4Gb_x4", DDR3::Org::DDR3_4Gb_x4}, {"DDR3_4Gb_x8", DDR3::Org::DDR3_4Gb_x8}, {"DDR3_4Gb_x16", DDR3::Org::DDR3_4Gb_x16},
+    {"DDR3_8Gb_x4", DDR3::Org::DDR3_8Gb_x4}, {"DDR3_8Gb_x8", DDR3::Org::DDR3_8Gb_x8}, {"DDR3_8Gb_x16", DDR3::Org::DDR3_8Gb_x16},
+};
+```
+
+* Speed:
+
+```c++
+map<string, enum DDR3::Speed> DDR3::speed_map = {
+    {"DDR3_800D", DDR3::Speed::DDR3_800D}, {"DDR3_800E", DDR3::Speed::DDR3_800E},
+    {"DDR3_1066E", DDR3::Speed::DDR3_1066E}, {"DDR3_1066F", DDR3::Speed::DDR3_1066F}, {"DDR3_1066G", DDR3::Speed::DDR3_1066G},
+    {"DDR3_1333G", DDR3::Speed::DDR3_1333G}, {"DDR3_1333H", DDR3::Speed::DDR3_1333H},
+    {"DDR3_1600H", DDR3::Speed::DDR3_1600H}, {"DDR3_1600J", DDR3::Speed::DDR3_1600J}, {"DDR3_1600K", DDR3::Speed::DDR3_1600K},
+    {"DDR3_1866K", DDR3::Speed::DDR3_1866K}, {"DDR3_1866L", DDR3::Speed::DDR3_1866L},
+    {"DDR3_2133L", DDR3::Speed::DDR3_2133L}, {"DDR3_2133M", DDR3::Speed::DDR3_2133M},
+};
+```
+
+
+# Simulator Organization
+This section introduces the simulator organization. It will explain the function of each class and tell the way to customize each part of a DRAM system.
+
 (All function/variable names are _italicized_.)
 
 ## Overview
 
 
 ## Memory
-Overview:
-Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system.
+Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatch them to the correct controller. Address mapping is done here.
 
 ## Controller
 Controller combines all parts of a DRAM channel, including a DRAM tree (from _channel_ level), a _scheduler_, a _rowtable_ to store the metadata of activated rows, _rowpolicy_ to select rows that is to be applied to speculative commands and _refresh_ to schedule refresh commands separately from scheduler for other commands. It also saves requests sent to this controller, and separate them in three categories: read requests, write requests and other requests (e.g. refresh)
