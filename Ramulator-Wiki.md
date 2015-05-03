@@ -189,6 +189,3 @@ This is a refresh scheduler. Currently it supports all-bank refresh and per-bank
 
 
 ## Standard Specification
-
-
-# Customize the simulator
