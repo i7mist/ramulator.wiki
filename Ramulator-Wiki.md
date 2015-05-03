@@ -10,7 +10,7 @@ Ramulator supports many attributes that can be configured, including DRAM standa
 ## Standalone simulation
 
 ### DRAM standards
-To specify DRAM standards, please specialize channels and controllers with correct DRAM standard name. e.g. If you want to simulate DDR4, replace all '<DDR3>' with '<DDR4>'
+To specify DRAM standards, please specialize channels and controllers with correct DRAM standard name. e.g. If you want to simulate DDR4, replace all '\<DDR3\>' with '\<DDR4\>'
 
 ### Other DRAM specifications
 
