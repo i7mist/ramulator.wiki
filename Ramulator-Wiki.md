@@ -19,14 +19,17 @@ To specify DRAM standards, please specialize channels and controllers with corre
 This can be configured without modifying the source code. It is implemented by instantiating specified number of channels and insert specified number of ranks.
 
 * DRAM organization/speed
-Specify the organization/speed parameters when initializing the DRAM spec. Candidates are listed in the next subsection.
+
+Specify the organization/speed parameters when initializing the DRAM spec. Options are listed in the next subsection.
 ```c++
 DDR4* ddr4 = new DDR4(DDR4::Org::DDR4_2Gb_x8, DDR4::Speed::DDR4_1600K);
 ```
 
 ### Controller specifications
 
-Scheduling mechanism and row policy can be easily configured by changing the default type of class Scheduler and RowTable. (in src/Scheduler.h)
+Scheduling mechanism and row policy can be easily configured by changing the default type of class Scheduler and RowPolicy (in src/Scheduler.h)
+
+// In my last commit, it can support configuring scheduler and row policy type by controller constructor parameters.
 
 Further explanations can be found in next section about simulator organizaion.
 
@@ -34,7 +37,7 @@ Further explanations can be found in next section about simulator organizaion.
 
 There is a config file for configuring ramulator integrated with gem5. Users can specify the DRAM standard, number of channels and ranks (also subarrays for SALP), speed parameters, and DRAM orgnization.
 
-The candidates for DRAM standards are listed in src/Gem5Wrapper.cpp
+The options for DRAM standards are listed in src/Gem5Wrapper.cpp
 ```c++
 static map<string, function<MemoryBase *(map<string, string>&, int)> > name_to_func = {
     {"DDR3", &MemoryFactory<DDR3>::create}, {"DDR4", &MemoryFactory<DDR4>::create},
@@ -46,9 +49,9 @@ static map<string, function<MemoryBase *(map<string, string>&, int)> > name_to_f
 };
 ```
 
-## Candidate parameters for DRAM standards and speed
+## Options parameters for DRAM standards and speed
 
-The candidates for speed parameters and organization are listed in src/T.cpp (T stands for DRAM standard name), taking src/DDR3.cpp as an example:
+The options for speed parameters and organization are listed in src/T.cpp (T stands for DRAM standard name), taking src/DDR3.cpp as an example:
 
 * Organization:
 
@@ -82,22 +85,36 @@ This section introduces the simulator organization. It will explain the function
 (All function/variable names are _italicized_.)
 
 ## Overview
-
+![Simulator Organization](https://github.com/i7mist/ramulator/raw/master/doc/simulator%20organization.png)
 
 ## Memory
 Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatch them to the correct controller. Address mapping is done here.
 
 ## Controller
-Controller combines all parts of a DRAM channel, including a DRAM tree (from _channel_ level), a _scheduler_, a _rowtable_ to store the metadata of activated rows, _rowpolicy_ to select rows that is to be applied to speculative commands and _refresh_ to schedule refresh commands separately from scheduler for other commands. It also saves requests sent to this controller, and separate them in three categories: read requests, write requests and other requests (e.g. refresh)
+Controller combines a variety of parts in DRAM, including a DRAM tree (from _channel_ level), a _scheduler_, _rowtable_ to store the metadata of activated rows, _rowpolicy_ to select rows that is to be applied to speculative commands and _refresh_ to schedule refresh commands separately from scheduler for other commands. It also saves requests sent to this controller, and separate them in three categories: read requests, write requests and other requests (e.g. refresh)
 
 The controller's pointer (named _ctrl_) is stored in all members mentioned above. All functions registered in those members access the structure that records the state of the system referenced from _ctrl_.
 
 Each row is specified by a list of id for each level in DRAM's hierarchy, represented in **vector\<int\>** in the implementation, and the vector is generally named as _addr\_vec_.
 
-The function _tick_ is used to progress the simulator for a cycle.
+The function _tick_ is used to simulate the next cycle and update _clk_.
 
-### DRAM tree:
-The controller stores the root pointer pointing to the top level of the DRAM system.
+### DRAM:
+Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, _channel_.
+
+lambda: Update state.
+prereq: Return prerequisite command.
+timing: Memory timing parameters.
+translate: 
+
+next: For commands, the earliest time that it could be ready.
+
+decode: Get prerequisite command.
+check: Check whether this command is ready.
+update: Update the timing/state of a tree. After a command has been issued.
+
+The workflow of serving a request is arranged with member functions from DRAM.
+Request sent from the root node, and dispatched to their children recursively.
 
 ### Scheduler:
 The class Scheduler is used to simulate the memory scheduler. 3 scheduling mechanisms are implemented in the baseline design.
