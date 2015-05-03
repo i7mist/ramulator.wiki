@@ -103,14 +103,20 @@ The function _tick_ is used to simulate the next cycle and update _clk_.
 Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, _channel_.
 
 lambda: Update state.
+
 prereq: Return prerequisite command.
+
 timing: Memory timing parameters.
+
 translate: 
+
 
 next: For commands, the earliest time that it could be ready.
 
 decode: Get prerequisite command.
+
 check: Check whether this command is ready.
+
 update: Update the timing/state of a tree. After a command has been issued.
 
 The workflow of serving a request is arranged with member functions from DRAM.
