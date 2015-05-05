@@ -97,7 +97,7 @@ This section introduces the simulator organization. It will explain the function
 ![Simulator Organization](https://github.com/i7mist/ramulator/raw/master/doc/simulator%20organization.png)
 
 ## Memory
-Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatching them to the correct controller. Address mapping is done here. The address of a request is decomposed to a list of id for each level in DRAM's hierarchy, and the vector is generally named as `addr\_vec`.
+Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatching them to the correct controller. Address mapping is done here. The address of a request is decomposed to a list of id for each level in DRAM's hierarchy, and the vector is generally named as `addr_vec`.
 
 
 ## Controller
@@ -217,7 +217,7 @@ Member functions:
 void update(typename T::Command cmd, const vector<int>& addr_vec, long clk)
 ```
 
-* Update `table` by Command cmd, `addr\_vec` is the index of the target row, `clk` specifies the time to serve the command, which is used for updating `timestamp`.
+* Update `table` by Command cmd, `addr_vec` is the index of the target row, `clk` specifies the time to serve the command, which is used for updating `timestamp`.
 The type of cmd is given by `spec` in `ctrl`.
 
 ```c++
