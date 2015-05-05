@@ -105,7 +105,7 @@ Controller combines a variety of parts in DRAM, including a DRAM tree (from `cha
 
 The controller's pointer (named `ctrl`) is stored in all members mentioned above. All functions registered in those members access the structure that records the state of the system referenced from `ctrl`.
 
-The function `tick` is used to simulate the next cycle and update `clk`.
+The function `tick` is used to simulate the next cycle which is going to update the state and timing of DRAM nodes and update `clk`.
 
 ### DRAM:
 Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, `channel`. All commands are served recursively from `channel`.
@@ -234,3 +234,49 @@ This is a refresh scheduler. Currently it supports all-bank refresh and per-bank
 Ramulator extracts the full specification for the hierarchy and behavior, which is then entirely consolidated into just a single class. The following instructions take DDR3.h/cpp as an example.
 
 In class `DDR3`, DRAM organization, speed, and timing parameters are specified in `org_map`, `speed_map` and `timing` respectively.
+
+```c++
+// in DDR3.h
+struct TimingEntry
+{
+    Command cmd;
+    int dist; // The history buffer size for this timing parameter
+    int val; // The value of the timing parameter
+    bool sibling; // Whether the timing parameter is used by target node or its sibling nodes
+};
+```
+
+Lookup table `lambda` contains lambda functions for updating the state after a command in a certain level.
+
+```c++
+/* Lambda */
+// in DDR3.h
+function<void(DRAM<DDR3>*, int)> lambda[int(Level::MAX)][int(Command::MAX)];
+```
+
+```c++
+// in DDR3.cpp
+lambda[int(Level::Bank)][int(Command::ACT)] = [] (DRAM<DDR3>* node, int id) {
+    node->state = State::Opened;
+    node->row_state[id] = State::Opened;};
+```
+
+Lookup table `prereq` contains lambda functions to get prerequisite commands for a command in a certain level.
+
+```c++
+// in DDR3.h
+function<Command(DRAM<DDR3>*, Command cmd, int)> prereq[int(Level::MAX)][int(Command::MAX)];
+```
+
+```c++
+// in DDR3.cpp
+prereq[int(Level::Rank)][int(Command::RD)] = [] (DRAM<DDR3>* node, Command cmd, int id) {
+    switch (int(node->state)) {
+        case int(State::PowerUp): return Command::MAX;
+        case int(State::ActPowerDown): return Command::PDX;
+        case int(State::PrePowerDown): return Command::PDX;
+        case int(State::SelfRefresh): return Command::SRX;
+        default: assert(false); 
+```
+
+`state` specifies the current state of this node.
