@@ -108,9 +108,7 @@ The controller's pointer (named `ctrl`) is stored in all members mentioned above
 The function `tick` is used to simulate the next cycle which is going to update the state and timing of DRAM nodes and update `clk`.
 
 ### DRAM:
-Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, `channel`. All commands are served recursively from `channel`.
-
-This generalized template allows most functions in class `Controller`, `Scheduler` etc. are shared by different standards and some are explicitly specialized for specific standards.
+Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. `DRAM` class is Ramulator's generalized template for building the hierarchy.  An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, `channel`. All commands are served recursively from `channel`.
 
 The workflow of serving a request is arranged with member functions from DRAM.
 Request sent from the root node (channel), and dispatched to their children recursively.
@@ -119,27 +117,29 @@ Request sent from the root node (channel), and dispatched to their children recu
 
 These specifications are assigned from a DRAM standard instance. Their functions will be further explained later.
 
-* lambda (lookup table for lambda functions): Update state.
+* `lambda` (lookup table for lambda functions): Update state.
 
-* prereq (lookup table for lambda functions): Return prerequisite command.
+* `prereq` (lookup table for lambda functions): Return prerequisite command.
 
-* timing (vector of T::TimingEntry): Memory timing parameters.
+* `timing` (vector of T::TimingEntry): Memory timing parameters.
 
 #### DRAM state:
 
-* state: State of this node. (e.g., Opened, Closed)
+* `state`: State of this node. (e.g., Opened, Closed)
 
-* row_state: State of rows. (There are too many rows for them to be initialized individually, so rows are not initialized as nodes, and their bank (or an equivalent entity) tracks their state for them.)
+* `row_state`: State of rows. (There are too many rows for them to be initialized individually, so rows are not initialized as nodes, and their bank (or an equivalent entity) tracks their state for them.)
 
-* next: For commands, the earliest time that it could be ready. Which is
+* `next`: For commands, the earliest time that it could be ready. Which is
 
 #### Behavior of State-Machines
 
-* decode: Get prerequisite command.
+* `decode`: Get prerequisite command.
 
-* check: Check whether this command is ready.
+* `check`: Check whether this command is ready.
 
-* update: Update the timing/state of a tree. After a command has been issued.
+* `update`: Update the timing/state of a tree. After a command has been issued.
+
+The memory controller relies on these three functions to serve a memory request. First, it use `decode` to `get_first_cmd`, then it use `check` to verify whether the command is ready. If the check is passed, then it calls `issue_cmd`, which calls `update` to update the state and timing of each DRAM node.
 
 ### Scheduler:
 The class Scheduler is used to simulate the memory scheduler. 3 scheduling mechanisms are implemented in the baseline design.
