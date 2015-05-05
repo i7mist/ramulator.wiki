@@ -10,7 +10,9 @@ Ramulator supports many attributes that can be configured, including DRAM standa
 ## Standalone simulation
 
 ### DRAM standards
-To specify DRAM standards, please specialize channels and controllers with correct DRAM standard name. e.g. If you want to simulate DDR4, replace all '\<DDR3\>' with '\<DDR4\>'
+To specify DRAM standards, please specialize channels and controllers with correct DRAM standard name. And use appropriate parameters for other DRAM specifications.
+
+e.g. If you want to simulate DDR4, replace all '\<DDR3\>' with '\<DDR4\>'
 
 ### Other DRAM specifications
 
@@ -18,11 +20,20 @@ To specify DRAM standards, please specialize channels and controllers with corre
 
 This can be configured without modifying the source code. It is implemented by instantiating specified number of channels and insert specified number of ranks.
 
-* DRAM organization/speed
+* DRAM organization/speed/type/number of subarray/...
 
-Specify the organization/speed parameters when initializing the DRAM spec. Options are listed in the next subsection.
+Specify the organization/speed parameters/... when initializing the DRAM spec. Please refer to the definition of the constructor of target standard.
+
+e.g.
+
 ```c++
-DDR4* ddr4 = new DDR4(DDR4::Org::DDR4_2Gb_x8, DDR4::Speed::DDR4_1600K);
+// DRAM organization, speed
+DDR3* ddr3 = new DDR3(DDR3::Org::DDR3_2Gb_x8, DDR3::Speed::DDR3_1600K);
+```
+
+```c++
+// DRAM organization, speed, type, number of subarray
+SALP* salp_1 = new SALP(SALP::Org::SALP_2Gb_x8, SALP::Speed::SALP_1600K, SALP::Type::SALP_1, 8);
 ```
 
 ### Controller specifications
@@ -88,39 +99,47 @@ This section introduces the simulator organization. It will explain the function
 ![Simulator Organization](https://github.com/i7mist/ramulator/raw/master/doc/simulator%20organization.png)
 
 ## Memory
-Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatch them to the correct controller. Address mapping is done here.
+Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatching them to the correct controller. Address mapping is done here. The address of a request is decomposed to a list of id for each level in DRAM's hierarchy, and the vector is generally named as _addr\_vec_.
+
 
 ## Controller
 Controller combines a variety of parts in DRAM, including a DRAM tree (from _channel_ level), a _scheduler_, _rowtable_ to store the metadata of activated rows, _rowpolicy_ to select rows that is to be applied to speculative commands and _refresh_ to schedule refresh commands separately from scheduler for other commands. It also saves requests sent to this controller, and separate them in three categories: read requests, write requests and other requests (e.g. refresh)
 
 The controller's pointer (named _ctrl_) is stored in all members mentioned above. All functions registered in those members access the structure that records the state of the system referenced from _ctrl_.
 
-Each row is specified by a list of id for each level in DRAM's hierarchy, represented in **vector\<int\>** in the implementation, and the vector is generally named as _addr\_vec_.
-
 The function _tick_ is used to simulate the next cycle and update _clk_.
 
 ### DRAM:
-Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, _channel_.
-
-lambda: Update state.
-
-prereq: Return prerequisite command.
-
-timing: Memory timing parameters.
-
-translate: 
-
-
-next: For commands, the earliest time that it could be ready.
-
-decode: Get prerequisite command.
-
-check: Check whether this command is ready.
-
-update: Update the timing/state of a tree. After a command has been issued.
+Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, _channel_. All commands are served recursively from _channel_.
 
 The workflow of serving a request is arranged with member functions from DRAM.
-Request sent from the root node, and dispatched to their children recursively.
+Request sent from the root node (channel), and dispatched to their children recursively.
+
+#### DRAM specification:
+
+These specifications are assigned from a DRAM standard instance. Their functions will be further explained later.
+
+* lambda (lookup table for lambda functions): Update state.
+
+* prereq (lookup table for lambda functions): Return prerequisite command.
+
+* timing (vector of T::TimingEntry): Memory timing parameters.
+
+#### DRAM state:
+
+* state: State of this node. (e.g., Opened, Closed)
+
+* row_state: State of rows. (There are too many rows for them to be initialized individually, so rows are not initialized as nodes, and their bank (or an equivalent entity) tracks their state for them.)
+
+* next: For commands, the earliest time that it could be ready. Which is
+
+#### Behavior of State-Machines
+
+* decode: Get prerequisite command.
+
+* check: Check whether this command is ready.
+
+* update: Update the timing/state of a tree. After a command has been issued.
 
 ### Scheduler:
 The class Scheduler is used to simulate the memory scheduler. 3 scheduling mechanisms are implemented in the baseline design.
