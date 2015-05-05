@@ -93,24 +93,24 @@ map<string, enum DDR3::Speed> DDR3::speed_map = {
 # Simulator Organization
 This section introduces the simulator organization. It will explain the function of each class and tell the way to customize each part of a DRAM system.
 
-(All function/variable names are _italicized_.)
-
 ## Overview
 ![Simulator Organization](https://github.com/i7mist/ramulator/raw/master/doc/simulator%20organization.png)
 
 ## Memory
-Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatching them to the correct controller. Address mapping is done here. The address of a request is decomposed to a list of id for each level in DRAM's hierarchy, and the vector is generally named as _addr\_vec_.
+Memory is formed by a vector of controllers. and each controller simulates the control of a channel. This is the top level to instantiate a DRAM system. It receive requests from a frontend dispatching them to the correct controller. Address mapping is done here. The address of a request is decomposed to a list of id for each level in DRAM's hierarchy, and the vector is generally named as `addr\_vec`.
 
 
 ## Controller
-Controller combines a variety of parts in DRAM, including a DRAM tree (from _channel_ level), a _scheduler_, _rowtable_ to store the metadata of activated rows, _rowpolicy_ to select rows that is to be applied to speculative commands and _refresh_ to schedule refresh commands separately from scheduler for other commands. It also saves requests sent to this controller, and separate them in three categories: read requests, write requests and other requests (e.g. refresh)
+Controller combines a variety of parts in DRAM, including a DRAM tree (from `channel` level), a `scheduler`, `rowtable` to store the metadata of activated rows, `rowpolicy` to select rows that is to be applied to speculative commands and `refresh` to schedule refresh commands separately from scheduler for other commands. It also saves requests sent to this controller, and separate them in three categories: read requests, write requests and other requests (e.g. refresh)
 
-The controller's pointer (named _ctrl_) is stored in all members mentioned above. All functions registered in those members access the structure that records the state of the system referenced from _ctrl_.
+The controller's pointer (named `ctrl`) is stored in all members mentioned above. All functions registered in those members access the structure that records the state of the system referenced from `ctrl`.
 
-The function _tick_ is used to simulate the next cycle and update _clk_.
+The function `tick` is used to simulate the next cycle and update `clk`.
 
 ### DRAM:
-Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, _channel_. All commands are served recursively from _channel_.
+Ramulator modeling different levels in DRAM in a hierarchy (i.e.,tree) of state machines. An instance of the DRAM class is a node of the tree. The controller interacts with the tree through only the root node, `channel`. All commands are served recursively from `channel`.
+
+This generalized template allows most functions in class `Controller`, `Scheduler` etc. are shared by different standards and some are explicitly specialized for specific standards.
 
 The workflow of serving a request is arranged with member functions from DRAM.
 Request sent from the root node (channel), and dispatched to their children recursively.
@@ -149,7 +149,7 @@ enum class Type {
     FCFS, FRFCFS, FRFCFS_Cap, MAX
 } type = Type::FRFCFS;
 ```
-The mechanism is specified by _type_. Default mechanism is FRFCFS (First Ready, First Come First Serve)
+The mechanism is specified by `type`. Default mechanism is FRFCFS (First Ready, First Come First Serve)
 
 ```c++
 list<Request>::iterator get_head(list<Request>& q)
@@ -173,7 +173,7 @@ enum class Type {
     Closed, Opened, Timeout, MAX
 } type = Type::Opened;
 ```
-3 types of row policy are supported. Selected type is stored in member variable _type_. Default value is Type::Opened.
+3 types of row policy are supported. Selected type is stored in member variable `type`. Default value is Type::Opened.
 
 * Closed: Return the first row in the rowtable that is ready for the command.
 * Opened: Return an empty indexing vector. (This is the default value, which causes no row to be precharged.)
@@ -189,19 +189,19 @@ Specify the timeout length. (For Type::Timeout)
 vector<int> get_victim(typename T::Command cmd)
 ```
 
-Get the victim row for command _cmd_:
+Get the victim row for command `cmd`:
 
 ```c++
 function<vector<int>(typename T::Command)> policy[int(Type::MAX)]
 ```
 
-_policy_ is a lambda table to handle different row policy. If you want to add a row policy, please add a new type in enum class Type and add the corresponding handler in _policy_.
+`policy` is a lambda table to handle different row policy. If you want to add a row policy, please add a new type in enum class Type and add the corresponding handler in `policy`.
 
 // split policy and mechanism?
 
 ### RowTable:
 Maintains currently activated rows and their metadata.
-The metadata is maintained by the following structure in _table_:
+The metadata is maintained by the following structure in `table`:
 
 ```c++
 struct Entry {
@@ -217,17 +217,20 @@ Member functions:
 void update(typename T::Command cmd, const vector<int>& addr_vec, long clk)
 ```
 
-* Update _table_ by Command cmd, _addr\_vec_ is the index of the target row, _clk_ specifies the time to serve the command, which is used for updating _timestamp_.
-The type of cmd is given by _spec_ in _ctrl_.
+* Update `table` by Command cmd, `addr\_vec` is the index of the target row, `clk` specifies the time to serve the command, which is used for updating `timestamp`.
+The type of cmd is given by `spec` in `ctrl`.
 
 ```c++
 int get_hits(vector<int>& addr_vec)
 ```
 
-* Return the hit number of a row. _addr_vec_ is the index to specify a row in a DRAM tree.
+* Return the hit number of a row. `addr_vec` is the index to specify a row in a DRAM tree.
 
 ### Refresh:
 This is a refresh scheduler. Currently it supports all-bank refresh and per-bank refresh.
 
-
 ## Standard Specification
+
+Ramulator extracts the full specification for the hierarchy and behavior, which is then entirely consolidated into just a single class. The following instructions take DDR3.h/cpp as an example.
+
+In class `DDR3`, DRAM organization, speed, and timing parameters are specified in `org_map`, `speed_map` and `timing` respectively.
