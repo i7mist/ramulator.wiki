@@ -40,7 +40,7 @@ SALP* salp_1 = new SALP(SALP::Org::SALP_2Gb_x8, SALP::Speed::SALP_1600K, SALP::T
 
 Scheduling mechanism and row policy can be easily configured by changing the default type of class Scheduler and RowPolicy (in src/Scheduler.h)
 
-// In my last commit, it can support configuring scheduler and row policy type by controller constructor parameters.
+<!-- In my last commit, it can support configuring scheduler and row policy type by controller constructor parameters. -->
 
 Further explanations can be found in next section about simulator organizaion.
 
