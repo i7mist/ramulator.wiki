@@ -44,11 +44,44 @@ Scheduling mechanism and row policy can be easily configured by changing the def
 
 Further explanations can be found in next section about simulator organizaion.
 
-## Integrated with gem5
+## Integrated with Gem5
+
+### Compile Gem5 integrated with Ramulator
+
+```bash
+$ hg clone http://repo.gem5.org/gem5-stable
+$ cd gem5-stable
+$ hg update -c 10231  # Revert to stable version from 5/31/2014 (10231:0e86fac7254c)
+$ patch -Np1 --ignore-whitespace < /path/to/ramulator/gem5-0e86fac7254c-ramulator.patch
+$ cd ext/ramulator
+$ mkdir Ramulator
+$ cp -r /path/to/ramulator/src Ramulator
+$ scons build/<arch>/gem5.<binary> -j8 # Compile gem5
+```
+Requirements for Ubuntu:
+1. Ramulator needs to be compiled by clang, so before compile the patched gem5, please set the environment variables CC and CXX as clang-3.5
+```bash
+export CC=clang-3.5
+export CXX=clang-3.5
+```
+2.  Use /path/to/ramulator/gem5-0e86fac7254c-ramulator.ubuntu.patch to patch for Ubuntu, some error caused by clang has been fixed.
+### Run Gem5 integrated with Ramulator
+
+The gem5 command line constitutes of four parts as below. To run it with Ramulator, please add --mem-type=ramulator and --ramulator-config=<ramulator-config-filename> in the [script options] part.
+```bash
+$ <gem5 binary> [gem5 options] <simulation script> [script optRun gem5 with --mem-type=ramulator and --ramulator-config=<ramulator-config-filename>
+```
+
+Here is the command to run Hello World example with Gem5 integrated with Ramulator.
+```bash
+$ ./build/<arch>/gem5.opt ./configs/example/se.py --mem-type=ramulator --ramulator-config=gem5-config.cfg --cpu-type=inorder --caches --cmd=tests/test-progs/hello/bin/alpha/linux/hello
+```
+
+### Configure Gem5 with Ramulator
 
 There is a config file for configuring ramulator integrated with gem5. Users can specify the DRAM standard, number of channels and ranks (also subarrays for SALP), speed parameters, and DRAM orgnization.
 
-The options for DRAM standards are listed in src/Gem5Wrapper.cpp
+The options for DRAM standards available in Gem5 are listed in src/Gem5Wrapper.cpp. For other options, please refer to the next part.
 ```c++
 static map<string, function<MemoryBase *(map<string, string>&, int)> > name_to_func = {
     {"DDR3", &MemoryFactory<DDR3>::create}, {"DDR4", &MemoryFactory<DDR4>::create},
@@ -121,7 +154,7 @@ These specifications are assigned from a DRAM standard instance. Their functions
 
 * `prereq` (lookup table for lambda functions): Return prerequisite command.
 
-* `timing` (vector of T::TimingEntry): Memory timing parameters.
+* `timing` (vector of `T::TimingEntry`): Memory timing parameters.
 
 #### DRAM state:
 
@@ -166,7 +199,7 @@ To customize your own scheduler, you can simply add compare function for the new
 
 ### RowPolicy:
 Generally, This class can be used to get some activated rows in the DRAM that meet a certain condition.
-When we couldn't find a command to schedule, we do something speculative. (e.g. to precharge a row) The use of RowPolicy is to decide which row should be applied the speculative command to. It includes some functions to get one row under a certain condition from the rowtable.
+When it couldn't find a command to schedule, it do something speculative. (e.g. to precharge a row) The use of RowPolicy is to decide which row should be applied the speculative command to. It includes some functions to get one row under a certain condition from the rowtable.
 
 ```c++
 enum class Type {
@@ -196,8 +229,6 @@ function<vector<int>(typename T::Command)> policy[int(Type::MAX)]
 ```
 
 `policy` is a lambda table to handle different row policy. If you want to add a row policy, please add a new type in enum class Type and add the corresponding handler in `policy`.
-
-// split policy and mechanism?
 
 ### RowTable:
 Maintains currently activated rows and their metadata.
