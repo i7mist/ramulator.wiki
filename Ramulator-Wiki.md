@@ -59,13 +59,12 @@ $ scons build/<arch>/gem5.<binary> -j8 # Compile gem5
 ```
 Requirements for Ubuntu:
 
-1.  Ramulator needs to be compiled by clang, so before compile the patched gem5, please set the environment variables CC and CXX as clang-3.5
+* Ramulator needs to be compiled by clang, so before compile the patched gem5, please set the environment variables CC and CXX as clang-3.5
 ```bash
 export CC=clang
 export CXX=clang++
 ```
 
-2.  Use /path/to/ramulator/gem5-0e86fac7254c-ramulator.ubuntu.patch to patch for Ubuntu, some error caused by clang has been fixed.
 
 ### Run Gem5 integrated with Ramulator
 
