@@ -51,19 +51,20 @@ Further explanations can be found in next section about simulator organizaion.
 ```bash
 $ hg clone http://repo.gem5.org/gem5-stable
 $ cd gem5-stable
-$ hg update -c 10231  # Revert to stable version from 5/31/2014 (10231:0e86fac7254c)
-$ patch -Np1 --ignore-whitespace < /path/to/ramulator/gem5-0e86fac7254c-ramulator.patch
+$ patch -Np1 --ignore-whitespace < /path/to/ramulator/gem5-2adc17b55ed4-ramulator.patch
 $ cd ext/ramulator
 $ mkdir Ramulator
 $ cp -r /path/to/ramulator/src Ramulator
 $ scons build/<arch>/gem5.<binary> -j8 # Compile gem5
 ```
 Requirements for Ubuntu:
+
 1.  Ramulator needs to be compiled by clang, so before compile the patched gem5, please set the environment variables CC and CXX as clang-3.5
 ```bash
 export CC=clang-3.5
 export CXX=clang-3.5
 ```
+
 2.  Use /path/to/ramulator/gem5-0e86fac7254c-ramulator.ubuntu.patch to patch for Ubuntu, some error caused by clang has been fixed.
 
 ### Run Gem5 integrated with Ramulator
@@ -75,7 +76,7 @@ $ <gem5 binary> [gem5 options] <simulation script> [script optRun gem5 with --me
 
 Here is the command to run Hello World example with Gem5 integrated with Ramulator.
 ```bash
-$ ./build/<arch>/gem5.opt ./configs/example/se.py --mem-type=ramulator --ramulator-config=gem5-config.cfg --cpu-type=inorder --caches --cmd=tests/test-progs/hello/bin/alpha/linux/hello
+$ ./build/<arch>/gem5.opt ./configs/example/se.py --mem-type=ramulator --ramulator-config=gem5-config.cfg --cpu-type=timing --caches --cmd=tests/test-progs/hello/bin/<arch>/linux/hello
 ```
 
 ### Configure Gem5 with Ramulator
