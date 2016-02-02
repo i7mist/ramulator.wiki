@@ -1,6 +1,6 @@
 # Quick start with example simulator
 
-There exists two example simulator instantiations for DRAM trace and CPU trace. (src/Main.cpp) You can compile and run it directly or configure it by slightly modifying these two examples.
+There are two example simulator instantiations for DRAM trace and CPU trace. (src/Main.cpp) You can compile and run it directly or configure it by slightly modifying these two examples.
 For the guidance to running these two examples without modification to the source code, please refer to [CMU-SAFARI/ramulator](https://github.com/CMU-SAFARI/ramulator)
 
 # Configure the simulator
